@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Five Nights At Freddy's - Final Version</title>
+    <style>
+        /* CSS BASE */
+        body,
+        html {
+            margin: 0;
+            padding: 0;
+            background: black;
+            color: white;
+            font-family: 'Courier New', monospace;
+            overflow: hidden;
+            height: 100%;
+            user-select: none;
+        }
+
+        /* EFEITO DE RUÍDO */
+        .tv-effect {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: url('https://media.giphy.com/media/oEI9uWUicG3II/giphy.gif');
+            opacity: 0.08;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .screen {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        .active {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        /* MENU */
+        #menu {
+            background: url('Menu.webp') no-repeat center;
+            background-size: cover;
+            padding-left: 5%;
+        }
+
+        #menu h1 {
+            font-size: 5rem;
+            text-shadow: 3px 3px red;
+        }
+
+        .btn {
+            font-size: 2rem;
+            cursor: pointer;
+            margin: 15px 0;
+            color: #777;
+            transition: 0.2s;
+            width: fit-content;
+        }
+
+        .btn:hover {
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .disabled {
+            opacity: 0.2;
+            cursor: default;
+        }
+
+        /* JORNAL */
+        #newspaper {
+            background: black;
+            align-items: center;
+        }
+
+        #newspaper img {
+            width: 60%;
+            border: 4px solid #fff;
+            animation: fade 10s forwards;
+        }
+
+        /* GAMEPLAY */
+        #game {
+            background: #0a0a0a;
+        }
+
+        .office-view {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 50px;
+            box-sizing: border-box;
+        }
+
+        .door-zone {
+            width: 150px;
+            height: 80%;
+            border: 5px solid #333;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 10px;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .door-metal {
+            position: absolute;
+            top: -100%;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(#444, #222);
+            border-bottom: 5px solid #555;
+            transition: top 0.5s ease-in-out;
+            z-index: 1;
+        }
+
+        .door-metal.closed {
+            top: 0;
+        }
+
+        .door-btn {
+            padding: 15px;
+            background: #444;
+            color: white;
+            border: 2px solid #666;
+            cursor: pointer;
+            font-weight: bold;
+            z-index: 2;
+        }
+
+        .door-active {
+            background: #f00 !important;
+        }
+
+        .light-active {
+            background: #ff0 !important;
+            color: #000;
+        }
+
+        .door-zone span {
+            z-index: 2;
+            font-weight: bold;
+        }
+
+        /* MONITOR */
+        #monitor {
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #111;
+            z-index: 50;
+            border: 20px solid #222;
+            box-sizing: border-box;
+        }
+
+        .cam-screen {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 2rem;
+        }
+
+        .map {
+            position: absolute;
+            bottom: 50px;
+            right: 50px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.8);
+            padding: 20px;
+            border: 1px solid #fff;
+        }
+
+        /* JUMPSCARE */
+        #jumpscare-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: black;
+            z-index: 500;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #jumpscare-overlay img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            /* Garante que o GIF cubra a tela toda */
+        }
+
+        @keyframes fade {
+            0% {
+                opacity: 0;
+            }
+
+            10% {
+                opacity: 1;
+            }
+
+            90% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="tv-effect"></div>
+
+    <!-- DIV DO JUMPSCARE COM O GIF -->
+    <div id="jumpscare-overlay">
+        <img src="jumpscare.gif" alt="Jumpscare!">
+    </div>
+
+    <div id="menu" class="screen active">
+        <h1>FIVE NIGHTS<br>AT FREDDY'S</h1>
+        <div class="btn" onclick="initNewGame()">New Game</div>
+        <div id="btn-continue" class="btn disabled">Continue</div>
+    </div>
+
+    <div id="newspaper" class="screen">
+        <img src="jornal.webp">
+    </div>
+
+    <div id="game" class="screen">
+        <div style="position:absolute; top:20px; right:40px; text-align:right;">
+            <h2 id="clock">12:00 AM</h2>
+            <p>Noite 1</p>
+        </div>
+
+        <div class="office-view">
+            <div class="door-zone">
+                <div id="metal-L" class="door-metal"></div>
+                <span>LEFT</span>
+                <button class="door-btn" id="btn-door-L" onclick="toggleDoor('L')">DOOR</button>
+                <button class="door-btn" id="btn-light-L" onmousedown="toggleLight('L', true)"
+                    onmouseup="toggleLight('L', false)">LIGHT</button>
+            </div>
+
+            <div style="text-align:center;">
+                <button id="btn-phone" onclick="handlePhone()"
+                    style="padding:15px; cursor:pointer; background: #222; color:white; border:1px solid white;">Atender
+                    Telefone</button>
+            </div>
+
+            <div class="door-zone">
+                <div id="metal-R" class="door-metal"></div>
+                <span>RIGHT</span>
+                <button class="door-btn" id="btn-door-R" onclick="toggleDoor('R')">DOOR</button>
+                <button class="door-btn" id="btn-light-R" onmousedown="toggleLight('R', true)"
+                    onmouseup="toggleLight('R', false)">LIGHT</button>
+            </div>
+        </div>
+
+        <div id="monitor">
+            <div class="cam-screen" id="cam-display">CAM 01: Palco</div>
+            <div class="map">
+                <button class="door-btn" onclick="setCam(1, 'Palco')">CAM 1</button>
+                <button class="door-btn" onclick="setCam(2, 'Corredor')">CAM 2</button>
+                <button class="door-btn" onclick="setCam(3, 'Cozinha')">CAM 3</button>
+                <button class="door-btn" onclick="setCam(4, 'Porta L')">CAM 4</button>
+            </div>
+        </div>
+
+        <div style="position:absolute; bottom:20px; left:40px; font-size:1.8rem;">
+            Power: <span id="power-val">100</span>%
+        </div>
+
+        <button onclick="toggleMonitor()"
+            style="position:absolute; bottom:0; left:25%; width:50%; height:45px; background:rgba(255,255,255,0.1); color:white; cursor:pointer; z-index:60;">MONITOR</button>
+    </div>
+
+    <audio id="audioPhone" src="caradotelefone.mp3"></audio>
+    <audio id="audioSusto" src="jumpscare.mp3"></audio>
+
+    <script>
+        let power = 100;
+        let hour = 0;
+        let monitorOpen = false;
+        let doors = { L: false, R: false };
+        let enemyPos = 1;
+        const sndPhone = document.getElementById('audioPhone');
+        const sndSusto = document.getElementById('audioSusto');
+
+        function initNewGame() {
+            document.getElementById('menu').classList.remove('active');
+            document.getElementById('newspaper').classList.add('active');
+            setTimeout(() => {
+                document.getElementById('newspaper').classList.remove('active');
+                document.getElementById('game').classList.add('active');
+                startGame();
+            }, 10000);
+        }
+
+        function handlePhone() {
+            const btn = document.getElementById('btn-phone');
+            if (btn.innerText === "Atender Telefone") {
+                sndPhone.currentTime = 14;
+                btn.innerText = "Pular";
+            } else {
+                sndPhone.pause();
+                btn.style.display = 'none';
+            }
+        }
+
+        function startGame() {
+            sndPhone.play();
+
+            // Loop Energia
+            setInterval(() => {
+                let usage = 1 + (doors.L ? 1 : 0) + (doors.R ? 1 : 0) + (monitorOpen ? 1 : 0);
+                power -= (0.15 * usage);
+                document.getElementById('power-val').innerText = Math.floor(power);
+                if (power <= 0) triggerJumpscare("Acabou a energia!");
+            }, 2000);
+
+            // IA Inimigo
+            setInterval(() => {
+                if (Math.random() > 0.6) {
+                    enemyPos++;
+                    if (enemyPos > 4) enemyPos = 4;
+                }
+            }, 7000);
+        }
+
+        function toggleDoor(side) {
+            doors[side] = !doors[side];
+            document.getElementById('btn-door-' + side).classList.toggle('door-active');
+            document.getElementById('metal-' + side).classList.toggle('closed', doors[side]);
+        }
+
+        function toggleMonitor() {
+            monitorOpen = !monitorOpen;
+            document.getElementById('monitor').style.display = monitorOpen ? 'block' : 'none';
+
+            // Se abrir o monitor e o inimigo estiver na porta esquerda sem a porta fechada
+            if (monitorOpen && enemyPos === 4 && !doors.L) {
+                triggerJumpscare("Você foi pego!");
+            }
+        }
+
+        function triggerJumpscare(msg) {
+            // Toca o som que já estava configurado
+            sndSusto.volume = 1.0;
+            sndSusto.play();
+
+            // Exibe o overlay que agora contém o jumpscare.gif
+            document.getElementById('jumpscare-overlay').style.display = 'flex';
+
+            setTimeout(() => {
+                alert(msg);
+                location.reload();
+            }, 2000); // Aumentei um pouco o tempo para dar tempo do GIF rodar
+        }
+
+        function setCam(id, name) {
+            let txt = "CAM 0" + id + ": " + name;
+            if (enemyPos === id) txt += " [ALGO DETECTADO]";
+            document.getElementById('cam-display').innerText = txt;
+        }
+
+        function toggleLight(side, state) {
+            document.getElementById('btn-light-' + side).classList.toggle('light-active', state);
+            if (state && enemyPos === 4 && side === 'L') {
+                console.log("Inimigo visto na luz!");
+            }
+        }
+    </script>
+</body>
+
+</html>
